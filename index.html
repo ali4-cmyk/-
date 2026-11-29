@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="mobile-web-app-capable" content="yes">
+<title>جيم بوي القحطاني</title>
+<style>
+:root{--bg:#0e0f13;--panel:#1a1b22;--panel2:#262732;--fg:#eceae4;--mut:#9b9ba8;--acc:#e0568f;--key:#32333f;--ln:#2c2d38;--u:calc(clamp(38px,min(14vw,10.5dvh),66px)*var(--sz,1));box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);direction:ltr}
+#bar{flex:0 0 auto;height:46px;display:flex;align-items:center;gap:6px;padding:0 8px 0 14px}
+#title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650;letter-spacing:.2px;opacity:.9}
+.ib{width:42px;height:42px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center}
+.ib:active,.ib.on{background:var(--panel2)}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{color:var(--acc)}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:4px 10px}
+#scr{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;border-radius:3px}
+#app:not(.playing) #scr{visibility:hidden}
+#empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#app:not(.playing) #empty{display:flex}
+.card{width:100%;max-width:380px;background:var(--panel);border-radius:18px;padding:20px 18px;text-align:center;margin:auto}
+.card h2{margin:0 0 6px;font-size:20px}.card p{margin:0 0 16px;color:var(--mut);font-size:14px}
+.btn{border:0;background:var(--key);padding:11px 20px;border-radius:999px;font-weight:650}
+.btn.pri{background:var(--acc);color:#fff}
+.btn:active{filter:brightness(.85)}
+#toast{position:absolute;left:50%;top:8px;transform:translate(-50%,-8px);background:rgba(0,0,0,.8);padding:7px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#pad{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:14px 8px;padding:8px 14px 26px;touch-action:none;overflow:hidden}
+.dp{display:grid;grid-template-columns:repeat(3,var(--u));grid-template-rows:repeat(3,var(--u))}
+.dp b:nth-child(1){grid-area:1/2}.dp b:nth-child(2){grid-area:2/1}.dp b:nth-child(3){grid-area:2/3}.dp b:nth-child(4){grid-area:3/2}.dp i{grid-area:2/2;background:var(--key)}
+.dp b,.dp i{background:var(--key)}
+.dp b{border-radius:12px;font-size:calc(var(--u)*.34);color:#b9b9c6}
+.dp b:nth-child(1){border-radius:14px 14px 4px 4px}.dp b:nth-child(4){border-radius:4px 4px 14px 14px}.dp b:nth-child(2){border-radius:14px 4px 4px 14px}.dp b:nth-child(3){border-radius:4px 14px 14px 4px}
+.ab{display:flex;gap:calc(var(--u)*.22);transform:rotate(-18deg);padding:4px;margin-right:4px}
+.ab b{width:calc(var(--u)*1.12);height:calc(var(--u)*1.12);border-radius:50%;background:var(--acc);color:#fff;font-size:calc(var(--u)*.38);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.ss{grid-column:1/3;display:flex;gap:calc(var(--u)*.5)}
+.ss b{padding:calc(var(--u)*.2) calc(var(--u)*.5);border-radius:999px;background:var(--key);font-size:calc(var(--u)*.24);color:#cfcfda;letter-spacing:.5px;transform:rotate(-18deg)}
+b[data-k]{display:flex;align-items:center;justify-content:center;font-weight:700;touch-action:none}
+b.on{background:#fff;color:#111}.ab b.on{background:#ff8fbb;color:#fff;transform:scale(.95)}
+.dp b.on{background:var(--acc);color:#fff}
+#app[data-pad=off] #pad{display:none}
+@media (hover:hover) and (pointer:fine){#app[data-pad=auto] #pad{display:none}}
+@media (orientation:landscape) and (max-height:540px){
+ #bar{position:absolute;top:0;right:0;left:auto;z-index:3;padding:0 6px;height:40px;gap:2px}#title{display:none}.ib{width:38px;height:38px;background:rgba(0,0,0,.35)}
+ #stage{position:absolute;inset:0;padding:4px}
+ #pad{position:absolute;inset:0;display:block;padding:0;pointer-events:none;z-index:2}
+ #pad>*{pointer-events:auto;position:absolute;opacity:.82}
+ .dp{left:max(18px,3vw);bottom:max(16px,9dvh)}.ab{right:max(22px,4vw);bottom:max(26px,12dvh)}
+ .ss{display:contents}.ss b{position:absolute;pointer-events:auto;opacity:.82;top:24%}.ss b[data-k=select]{left:max(34px,5vw)}.ss b[data-k=start]{right:max(34px,5vw)}
+ :root{--u:calc(clamp(40px,min(11vw,17dvh),70px)*var(--sz,1))}
+ #app[data-pad=auto] #pad{display:block}
+}
+@media (orientation:landscape) and (max-height:540px) and (hover:hover) and (pointer:fine){#app[data-pad=auto] #pad{display:none}}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#menu[hidden]{display:none}
+.sheet{width:100%;max-width:540px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:20px 20px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:up .18s ease-out;user-select:none}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:640px),(orientation:landscape){#menu{align-items:center}.sheet{border-radius:20px;max-height:94dvh}}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sh h2{margin:0;font-size:20px}
+h3{margin:18px 0 4px;font-size:13px;color:var(--mut);font-weight:650;letter-spacing:.4px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--ln);min-height:48px}
+.r>span:first-child{flex:0 1 auto}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.acts .btn{border-radius:12px;text-align:center}.acts .wide{grid-column:1/3}
+.seg{display:flex;background:var(--panel2);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{border:0;background:transparent;padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;min-width:38px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.sw{width:50px;height:30px;border-radius:999px;border:0;background:var(--panel2);position:relative;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#888;transition:transform .15s}
+.sw[aria-pressed=true]{background:var(--acc)}.sw[aria-pressed=true]::after{transform:translateX(20px);background:#fff}
+input[type=range]{width:55%;accent-color:var(--acc)}
+.sw-c{display:inline-block;width:12px;height:18px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.slot{background:var(--panel2);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:var(--mut)}
+.slot .th{aspect-ratio:160/144;background:#000;border-radius:6px;overflow:hidden;display:grid;place-items:center;margin-bottom:6px}
+.slot img{width:100%;height:100%;image-rendering:pixelated;display:block}
+.slot .b2{display:flex;gap:4px;margin-top:6px}.slot button{flex:1;border:0;background:var(--key);border-radius:8px;padding:7px 0;font-size:13px;font-weight:650}
+.slot button:disabled{opacity:.35}.slot button.sv{background:var(--acc);color:#fff}
+.lib{display:flex;flex-direction:column;gap:6px;margin-top:6px;text-align:start}
+.li{display:flex;gap:6px}.li .go{flex:1;text-align:start;border:0;background:var(--panel2);border-radius:12px;padding:10px 12px;min-width:0}
+.li .go b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.li .go small{color:var(--mut);font-size:12px}
+.li .x{width:44px;border:0;background:var(--panel2);border-radius:12px;color:var(--mut);font-size:16px}
+.nl{color:var(--mut);font-size:14px;padding:8px 2px}
+details{margin-top:12px;color:var(--mut);font-size:13px;line-height:1.7}summary{cursor:pointer;font-weight:650}
+.ver{margin-top:14px;text-align:center;color:var(--mut);font-size:12px}
+.r.col{flex-direction:column;align-items:stretch;gap:8px}.r.col .seg{justify-content:space-between}.r.col .seg button{flex:1}
+#app{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27130%27%3E%3Ctext%20x%3D%2795%27%20y%3D%2765%27%20text-anchor%3D%27middle%27%20dominant-baseline%3D%27middle%27%20direction%3D%27rtl%27%20transform%3D%27rotate%28-25%2095%2065%29%27%20font-family%3D%27Noto%20Naskh%20Arabic%2Csans-serif%27%20font-size%3D%2730%27%20font-weight%3D%27700%27%20fill%3D%27%23ffffff%27%20fill-opacity%3D%270.13%27%3E%D8%A7%D9%84%D9%82%D8%AD%D8%B7%D8%A7%D9%86%D9%8A%3C/text%3E%3C/svg%3E") center/190px 130px repeat}
+</style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جيم بوي القحطاني">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+<div id="app" data-pad="auto">
+ <header id="bar">
+  <div id="title">Game Boy</div>
+  <button class="ib" id="ff" type="button" aria-label="Fast forward"><svg viewBox="0 0 24 24"><path d="M4 6l8 6-8 6zM13 6l8 6-8 6z"/></svg></button>
+  <button class="ib" id="mb" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ </header>
+ <section id="stage">
+  <canvas id="scr" width="160" height="144"></canvas>
+  <div id="empty"><div class="card"><h2 data-i="welcome"></h2><p data-i="emptyhint"></p><button class="btn pri" id="ld0" type="button" data-i="load"></button><div class="lib" id="lib0"></div></div></div>
+  <div id="toast"></div>
+ </section>
+ <div id="pad">
+  <div class="dp"><b data-k="up">▲</b><b data-k="left">◀</b><b data-k="right">▶</b><b data-k="down">▼</b><i></i></div>
+  <div class="ab"><b data-k="b">B</b><b data-k="a">A</b></div>
+  <div class="ss"><b data-k="select">SELECT</b><b data-k="start">START</b></div>
+ </div>
+</div>
+<div id="menu" hidden>
+ <div class="sheet" id="sheet">
+  <div class="sh"><h2 data-i="menu"></h2><button class="ib" id="mclose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="acts">
+   <button class="btn pri wide" id="mresume" type="button" data-i="resume"></button>
+   <button class="btn" id="mload" type="button" data-i="load"></button>
+   <button class="btn" id="mreset" type="button" data-i="reset"></button>
+  </div>
+  <h3 data-i="states"></h3><div class="slots" id="slots"></div>
+  <h3 data-i="bk_title"></h3>
+  <div class="acts"><button class="btn" id="bkOut" type="button" data-i="bk_out"></button><button class="btn" id="bkIn" type="button" data-i="bk_in"></button><button class="btn pri wide" id="bkSave" type="button" data-i="bk_save" hidden></button></div>
+  <input id="bkFile" type="file" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1">
+  <h3 data-i="library"></h3><div class="lib" id="lib"></div>
+  <h3 data-i="sec_sound"></h3>
+  <div class="r"><span data-i="sound"></span><button class="sw" id="sndT" type="button" aria-pressed="true"></button></div>
+  <div class="r"><span data-i="volume"></span><input type="range" id="vol" min="0" max="100" step="5"></div>
+  <h3 data-i="sec_screen"></h3>
+  <div class="r"><span data-i="speed"></span><div class="seg" id="speedSeg"></div></div>
+  <div class="r col"><span data-i="palette"></span><div class="seg" id="palSeg"></div></div>
+  <div class="r"><span data-i="screen"></span><div class="seg" id="fitSeg"></div></div>
+  <div class="r" id="fsRow"><span data-i="fullscreen"></span><button class="sw" id="fsT" type="button" aria-pressed="false"></button></div>
+  <h3 data-i="sec_ctl"></h3>
+  <div class="r"><span data-i="controls"></span><div class="seg" id="ctlSeg"></div></div>
+  <div class="r"><span data-i="size"></span><div class="seg" id="sizeSeg"></div></div>
+  <div class="r"><span data-i="haptics"></span><button class="sw" id="hapT" type="button" aria-pressed="true"></button></div>
+  <h3 data-i="sec_app"></h3>
+  <div class="r"><span data-i="language"></span><div class="seg" id="langSeg"></div></div>
+  <details><summary data-i="keys"></summary><div id="keysHelp"></div></details>
+  <div class="ver">Game Boy · v2</div>
+ </div>
+</div>
+<input id="rom" type="file" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1">
+<script>
+(()=>{
+const Z=128,N=64,H=32,C=16,PAL=[0xFFD0F8E0,0xFF70C088,0xFF566834,0xFF201808],PER=[1024,16,64,256];
+const S="1322112152221121132211213222112123221121232233312222112123343424243136242331342424313124332114244141112433211424324111 24".replace(" ","")+"";
+const T=new Uint8Array(256);
+for(let i=0;i<256;i++)T[i]=i<64?+S[i]:i>=192?+S[i-128]:((i&7)==6||(i<128&&(i>>3&7)==6))?2:1;
+const K={dp:0,bt:0},DUTY=[1,129,135,126],DIV4=[8,16,32,48,64,80,96,112],RS=16384,RL=new Float32Array(RS),RR=new Float32Array(RS);
+let wp=0,rp=0;
+function push(l,r){if(wp-rp>=RS)rp=wp-RS/2;RL[wp&16383]=l;RR[wp&16383]=r;wp++}
+class GB{
+constructor(rom){
+ this.rom=rom;this.vram=new Uint8Array(16384);this.wram=new Uint8Array(32768);this.oam=new Uint8Array(160);this.hram=new Uint8Array(128);this.io=new Uint8Array(128);this.eram=new Uint8Array(131072);
+ this.cg=rom[0x143]&0x80?1:0;this.vb=0;this.wb_=1;this.ds=0;this.bp=new Uint8Array(64);this.op=new Uint8Array(64);this.bc=new Uint32Array(32);this.oc=new Uint32Array(32);this.hd=0;this.hs=0;this.hdst=0;this.hn=0;this.dirty=0;this.lw=1;this.lat=this.rtc0=Date.now();
+ this.rn=rom[0x147]==5||rom[0x147]==6?512:[0,2048,8192,32768,131072,65536][rom[0x149]]||0;this.key='gbsave:'+Array.from(rom.subarray(0x134,0x143)).join('.')+rom[0x14E]+rom[0x14F];
+ const t=rom[0x147];this.mbc=t>=0x19&&t<=0x1E?5:t>=0x0F&&t<=0x13?3:t>=1&&t<=3?1:t==5||t==6?2:0;
+ this.lo=1;this.hi=0;this.rb_=1;this.ra=0;this.re=0;this.mode=0;
+ this.r=rom[0x143]&0x80?[0,0,0xFF,0x56,0,0x0D,0,0x11]:[0,0x13,0,0xD8,1,0x4D,0,1];this.f=rom[0x143]&0x80?0x80:0xB0;this.sp=0xFFFE;this.pc=0x100;this.ime=0;this.ei=0;this.halt=0;
+ this.div=0;this.tc=0;this.lc=0;this.hb=0;this.wl=0;this.draw=0;this.pri=new Uint8Array(160);
+ this.img=new ImageData(160,144);this.fb32=new Uint32Array(this.img.data.buffer);
+ const io=this.io;io[0x40]=0x91;io[0x47]=0xFC;io[0x48]=io[0x49]=0xFF;io[15]=0xE1;io[0]=0x30;
+ this.cps=0;this.ac=0;this.fs=0;this.fst=0;this.pl=this.pr=this.dl=this.dr=0;this.c=[0,1,2,3].map(()=>({on:0,len:0,vol:0,et:0,ph:0,st:0,lf:0x7FFF}));io[0x26]=0xF1;io[0x25]=0xF3;io[0x24]=0x77;io[0x11]=0xBF;io[0x12]=0xF3;
+}
+rb(a){
+ if(a<0x4000)return this.rom[a];
+ if(a<0x8000)return this.rom[(this.rb_*16384+a-16384)%this.rom.length];
+ if(a<0xA000)return this.vram[this.vb+a-0x8000];
+ if(a<0xC000)return this.re?this.mbc==2?this.eram[a&511]|240:this.mbc==3&&this.ra>7?this.rtcr():this.eram[this.ra*8192+a-0xA000]:255;
+ if(a<0xFE00)return this.wram[(a&0x1000?this.wb_:0)*4096+(a&0xFFF)];
+ if(a<0xFEA0)return this.oam[a-0xFE00];
+ if(a<0xFF00)return 255;
+ if(a<0xFF80){
+  const io=this.io;
+  switch(a){
+   case 0xFF00:{let v=0xCF|io[0]&0x30;if(!(io[0]&16))v&=~K.dp;if(!(io[0]&32))v&=~K.bt;return v&255}
+   case 0xFF04:return this.div>>8;
+   case 0xFF0F:return io[15]|0xE0;
+   case 0xFF26:return io[0x26]&128|0x70|this.c[0].on|this.c[1].on<<1|this.c[2].on<<2|this.c[3].on<<3;
+   case 0xFF4D:return 0x7E|this.ds<<7|io[0x4D]&1;
+   case 0xFF4F:return 0xFE|this.vb>>13;
+   case 0xFF55:return this.hd?this.hn-1:255;
+   case 0xFF69:return this.bp[io[0x68]&63];
+   case 0xFF6B:return this.op[io[0x6A]&63];
+   case 0xFF70:return 0xF8|this.wb_;
+   case 0xFF41:{const l=io[0x44];return 0x80|io[0x41]&0x78|(l==io[0x45]?4:0)|(!(io[0x40]&128)?0:l>=144?1:this.lc<80?2:this.lc<252?3:0)}
+  }
+  return io[a-0xFF00];
+ }
+ return this.hram[a-0xFF80];
+}
+mbcw(a,v){
+ const m=this.mbc;
+ if(m==2){if(a<0x4000){if(a&256)this.lo=(v&15)||1;else this.re=(v&15)==10}this.rb_=this.lo;return}
+ if(a<0x2000)this.re=(v&15)==10;
+ else if(a<0x4000){if(m==5){if(a<0x3000)this.lo=v;else this.hi=v&1}else this.lo=(v&(m==1?31:127))||1}
+ else if(a<0x6000){if(m==1)this.hi=v&3;else this.ra=v&15}
+ else if(m==1)this.mode=v&1;else if(m==3){if(!this.lw&&v==1)this.lat=Date.now();this.lw=v}
+ this.rb_=m==1?this.lo|this.hi<<5:m==5?this.lo|this.hi<<8:this.lo;
+ if(m==1)this.ra=this.mode?this.hi:0;
+}
+wb(a,v){
+ if(a<0x8000){if(this.mbc)this.mbcw(a,v);return}
+ if(a<0xA000){this.vram[this.vb+a-0x8000]=v;return}
+ if(a<0xC000){if(this.re){this.eram[this.mbc==2?a&511:this.ra*8192+a-0xA000]=this.mbc==2?v&15:v;this.dirty=1}return}
+ if(a<0xFE00){this.wram[(a&0x1000?this.wb_:0)*4096+(a&0xFFF)]=v;return}
+ if(a<0xFEA0){this.oam[a-0xFE00]=v;return}
+ if(a<0xFF00)return;
+ if(a<0xFF80){
+  if(a==0xFF04)this.div=0;
+  else if(a==0xFF46){for(let i=0;i<160;i++)this.oam[i]=this.rb(v<<8|i)}
+  else if(a!=0xFF44){this.io[a-0xFF00]=v;if(a>0xFF0F&&a<0xFF27)this.apuw(a,v);
+   else if(this.cg)switch(a){
+    case 0xFF4F:this.vb=(v&1)<<13;break;
+    case 0xFF70:this.wb_=(v&7)||1;break;
+    case 0xFF69:{const i=this.io[0x68]&63;this.setpal(this.bp,this.bc,i,v);if(this.io[0x68]&128)this.io[0x68]=128|i+1&63;break}
+    case 0xFF6B:{const i=this.io[0x6A]&63;this.setpal(this.op,this.oc,i,v);if(this.io[0x6A]&128)this.io[0x6A]=128|i+1&63;break}
+    case 0xFF55:this.hdma(v)}}
+  return}
+ this.hram[a-0xFF80]=v;
+}
+fb(){const v=this.rb(this.pc);this.pc=this.pc+1&65535;return v}
+fw(){return this.fb()|this.fb()<<8}
+rw(a){return this.rb(a)|this.rb(a+1&65535)<<8}
+push(v){this.sp=this.sp-1&65535;this.wb(this.sp,v>>8);this.sp=this.sp-1&65535;this.wb(this.sp,v&255)}
+pop(){const v=this.rw(this.sp);this.sp=this.sp+2&65535;return v}
+hl(){return this.r[4]<<8|this.r[5]}
+get(i){return i==6?this.rb(this.hl()):this.r[i]}
+set(i,v){if(i==6)this.wb(this.hl(),v);else this.r[i]=v}
+rp(p){return p==3?this.sp:this.r[p*2]<<8|this.r[p*2+1]}
+srp(p,v){v&=65535;if(p==3)this.sp=v;else{this.r[p*2]=v>>8;this.r[p*2+1]=v&255}}
+cc(y){const f=this.f;return[!(f&Z),!!(f&Z),!(f&C),!!(f&C)][y&3]}
+inc(v){const r=v+1&255;this.f=this.f&C|(r?0:Z)|((v&15)==15?H:0);return r}
+dec(v){const r=v-1&255;this.f=this.f&C|N|(r?0:Z)|((v&15)==0?H:0);return r}
+addhl(v){const h=this.hl(),t=h+v;this.f=this.f&Z|((h&0xFFF)+(v&0xFFF)>0xFFF?H:0)|(t>0xFFFF?C:0);this.r[4]=t>>8&255;this.r[5]=t&255}
+daa(){let a=this.r[7],f=this.f,c=0;
+ if(!(f&N)){if(f&C||a>0x99){a+=0x60;c=C}if(f&H||(a&15)>9)a+=6}
+ else{if(f&C){a-=0x60;c=C}if(f&H)a-=6}
+ a&=255;this.r[7]=a;this.f=f&N|(a?0:Z)|c}
+alu(o,v){let a=this.r[7],f=0,t,c=this.f>>4&1;
+ switch(o){
+ case 0:case 1:t=a+v+(o&c);f=(t&255?0:Z)|((a&15)+(v&15)+(o&c)>15?H:0)|(t>255?C:0);a=t&255;break;
+ case 2:case 3:case 7:{const k=o==3?c:0;t=a-v-k;f=N|(t&255?0:Z)|((a&15)-(v&15)-k<0?H:0)|(t<0?C:0);if(o!=7)a=t&255;break}
+ case 4:a&=v;f=(a?0:Z)|H;break;
+ case 5:a^=v;f=a?0:Z;break;
+ default:a|=v;f=a?0:Z}
+ this.r[7]=a;this.f=f}
+cb(o,v){let c,r;
+ switch(o){
+ case 0:c=v>>7;r=(v<<1|c)&255;break;
+ case 1:c=v&1;r=v>>1|c<<7;break;
+ case 2:c=v>>7;r=(v<<1|this.f>>4&1)&255;break;
+ case 3:c=v&1;r=v>>1|(this.f&C)<<3;break;
+ case 4:c=v>>7;r=v<<1&255;break;
+ case 5:c=v&1;r=v>>1|v&128;break;
+ case 6:c=0;r=(v<<4|v>>4)&255;break;
+ default:c=v&1;r=v>>1}
+ this.f=(r?0:Z)|(c?C:0);return r}
+step(){
+ const r=this.r;let pend=this.io[15]&this.hram[127]&31;
+ if(pend){this.halt=0;if(this.ime){let b=0;while(!(pend>>b&1))b++;this.ime=0;this.io[15]&=~(1<<b);this.push(this.pc);this.pc=64+b*8;return 5}}
+ if(this.halt)return 1;
+ const op=this.fb(),y=op>>3&7,z=op&7,p=y>>1;let cy=T[op];
+ switch(op>>6){
+ case 1:if(op==0x76)this.halt=1;else this.set(y,this.get(z));break;
+ case 2:this.alu(y,this.get(z));break;
+ case 0:switch(z){
+  case 0:
+   if(y==1){const a=this.fw();this.wb(a,this.sp&255);this.wb(a+1&65535,this.sp>>8)}
+   else if(y==2){this.fb();if(this.cg&&this.io[0x4D]&1){this.ds^=1;this.io[0x4D]=0}}
+   else if(y>2){const e=this.fb()<<24>>24;if(y==3||this.cc(y)){this.pc=this.pc+e&65535;if(y>3)cy++}}
+   break;
+  case 1:if(y&1)this.addhl(this.rp(p));else this.srp(p,this.fw());break;
+  case 2:{const a=p<2?this.rp(p):this.hl();
+   if(y&1)r[7]=this.rb(a);else this.wb(a,r[7]);
+   if(p>1){const h=this.hl()+(p==2?1:-1);r[4]=h>>8&255;r[5]=h&255}
+   break}
+  case 3:this.srp(p,this.rp(p)+(y&1?-1:1));break;
+  case 4:this.set(y,this.inc(this.get(y)));break;
+  case 5:this.set(y,this.dec(this.get(y)));break;
+  case 6:this.set(y,this.fb());break;
+  default:
+   if(y<4){r[7]=this.cb(y,r[7]);this.f&=C}
+   else if(y==4)this.daa();
+   else if(y==5){r[7]^=255;this.f|=N|H}
+   else if(y==6)this.f=this.f&Z|C;
+   else this.f=this.f&Z|(this.f&C^C);
+  }break;
+ default:switch(z){
+  case 0:
+   if(y<4){if(this.cc(y)){this.pc=this.pop();cy+=3}}
+   else if(y==4)this.wb(0xFF00|this.fb(),r[7]);
+   else if(y==6)r[7]=this.rb(0xFF00|this.fb());
+   else{const e=this.fb()<<24>>24,s=this.sp,t=s+e;this.f=((s&15)+(e&15)>15?H:0)|((s&255)+(e&255)>255?C:0);
+    if(y==5)this.sp=t&65535;else{r[4]=t>>8&255;r[5]=t&255}}
+   break;
+  case 1:
+   if(!(y&1)){const v=this.pop();if(p==3){r[7]=v>>8;this.f=v&0xF0}else this.srp(p,v)}
+   else if(y==1)this.pc=this.pop();
+   else if(y==3){this.pc=this.pop();this.ime=1}
+   else if(y==5)this.pc=this.hl();
+   else this.sp=this.hl();
+   break;
+  case 2:
+   if(y<4){const a=this.fw();if(this.cc(y)){this.pc=a;cy++}}
+   else if(y==4)this.wb(0xFF00|r[1],r[7]);
+   else if(y==6)r[7]=this.rb(0xFF00|r[1]);
+   else if(y==5)this.wb(this.fw(),r[7]);
+   else r[7]=this.rb(this.fw());
+   break;
+  case 3:
+   if(y==0)this.pc=this.fw();
+   else if(y==1){const o=this.fb(),x=o>>6,w=o&7,u=o>>3&7;cy=w==6?(x==1?3:4):2;
+    if(x==0)this.set(w,this.cb(u,this.get(w)));
+    else if(x==1)this.f=this.f&C|H|(this.get(w)>>u&1?0:Z);
+    else if(x==2)this.set(w,this.get(w)&~(1<<u));
+    else this.set(w,this.get(w)|1<<u)}
+   else if(y==6){this.ime=0;this.ei=0}
+   else if(y==7)this.ei=2;
+   break;
+  case 4:if(y<4){const a=this.fw();if(this.cc(y)){this.push(this.pc);this.pc=a;cy+=3}}break;
+  case 5:
+   if(!(y&1))this.push(p==3?r[7]<<8|this.f:this.rp(p));
+   else if(y==1){const a=this.fw();this.push(this.pc);this.pc=a}
+   break;
+  case 6:this.alu(y,this.fb());break;
+  default:this.push(this.pc);this.pc=op&0x38;
+ }}
+ if(this.ei&&--this.ei==0)this.ime=1;
+ return cy}
+rtcr(){const t=Math.floor((this.lat-this.rtc0)/1000),d=t/86400|0;return[t%60,t/60%60|0,t/3600%24|0,d&255,d>>8&1][this.ra-8]|0}
+setpal(a,cols,i,v){a[i]=v;const j=i&62,c=a[j]|a[j+1]<<8;cols[j>>1]=0xFF000000|((c>>10&31)*255/31|0)<<16|((c>>5&31)*255/31|0)<<8|((c&31)*255/31|0)}
+hcopy(n){for(let i=0;i<n;i++)this.vram[this.vb+(this.hdst+i&0x1FFF)]=this.rb(this.hs+i&65535);this.hs+=n;this.hdst+=n}
+hdma(v){const io=this.io;this.hs=(io[0x51]<<8|io[0x52])&0xFFF0;this.hdst=(io[0x53]<<8|io[0x54])&0x1FF0;const n=(v&127)+1;
+ if(v&128){this.hd=1;this.hn=n}else if(this.hd)this.hd=0;else this.hcopy(n*16)}
+apuw(a,v){const c=this.c;
+ switch(a){
+ case 0xFF11:c[0].len=64-(v&63);break;
+ case 0xFF16:c[1].len=64-(v&63);break;
+ case 0xFF1B:c[2].len=256-v;break;
+ case 0xFF20:c[3].len=64-(v&63);break;
+ case 0xFF12:case 0xFF17:case 0xFF21:if(!(v&0xF8))c[a==0xFF12?0:a==0xFF17?1:3].on=0;break;
+ case 0xFF1A:if(!(v&128))c[2].on=0;break;
+ case 0xFF14:if(v&128)this.trig(0);break;
+ case 0xFF19:if(v&128)this.trig(1);break;
+ case 0xFF1E:if(v&128)this.trig(2);break;
+ case 0xFF23:if(v&128)this.trig(3);break;
+ case 0xFF26:if(!(v&128))c.forEach(h=>h.on=0)}}
+trig(n){const h=this.c[n],io=this.io,b=[0x10,0x15,0x1A,0x1F][n];
+ h.on=1;if(!h.len)h.len=n==2?256:64;h.ph=0;
+ if(n!=2){h.vol=io[b+2]>>4;h.et=io[b+2]&7;if(!(io[b+2]&0xF8))h.on=0}else if(!(io[0x1A]&128))h.on=0;
+ if(n==0)h.st=(io[0x10]>>4&7)||8;
+ if(n==3)h.lf=0x7FFF}
+fseq(){const s=this.fst=this.fst+1&7,io=this.io,c=this.c;
+ if(!(s&1))for(let n=0;n<4;n++){const h=c[n],b=[0x10,0x15,0x1A,0x1F][n];if(io[b+4]&64&&h.len>0&&--h.len==0)h.on=0}
+ if(s==2||s==6){const h=c[0],p=io[0x10]>>4&7,sh=io[0x10]&7;
+  if(h.on&&--h.st<=0){h.st=p||8;if(p&&sh){const fr=io[0x13]|(io[0x14]&7)<<8,nf=fr+(io[0x10]&8?-(fr>>sh):fr>>sh);
+   if(nf>2047)h.on=0;else if(nf>=0){io[0x13]=nf&255;io[0x14]=io[0x14]&0xF8|nf>>8}}}}
+ if(s==7)for(const n of[0,1,3]){const h=c[n],e=io[[0x12,0x17,0,0x21][n]];
+  if(h.on&&(e&7)&&--h.et<=0){h.et=e&7;if(e&8){if(h.vol<15)h.vol++}else if(h.vol>0)h.vol--}}}
+sample(){const io=this.io,c=this.c,k=this.cps,o=[0,0,0,0];
+ if(!(io[0x26]&128)){push(0,0);return}
+ for(let n=0;n<2;n++){const h=c[n];if(!h.on)continue;
+  const fr=n?io[0x18]|(io[0x19]&7)<<8:io[0x13]|(io[0x14]&7)<<8;
+  h.ph=(h.ph+k/((2048-fr)*4))%8;
+  o[n]=DUTY[io[n?0x16:0x11]>>6]>>(h.ph|0)&1?h.vol:0}
+ let h=c[2];
+ if(h.on){const fr=io[0x1D]|(io[0x1E]&7)<<8;h.ph=(h.ph+k/((2048-fr)*2))%32;const i=h.ph|0,w=io[0x30+(i>>1)],s=i&1?w&15:w>>4,sh=[4,0,1,2][io[0x1C]>>5&3];o[2]=sh==4?0:s>>sh}
+ h=c[3];
+ if(h.on){const q=io[0x22],per=DIV4[q&7]<<(q>>4);h.ph+=k;while(h.ph>=per){h.ph-=per;const x=(h.lf^h.lf>>1)&1;h.lf=h.lf>>1|x<<14;if(q&8)h.lf=h.lf&~64|x<<6}o[3]=h.lf&1?0:h.vol}
+ const pan=io[0x25],nv=io[0x24];let lo=0,ro=0;
+ for(let n=0;n<4;n++){const v=o[n]/15;if(pan>>n&1)ro+=v;if(pan>>n+4&1)lo+=v}
+ lo*=((nv>>4&7)+1)/8;ro*=((nv&7)+1)/8;
+ const dl=lo-this.pl+.995*this.dl,dr=ro-this.pr+.995*this.dr;this.pl=lo;this.pr=ro;this.dl=dl;this.dr=dr;
+ push(dl*.25,dr*.25)}
+tick(c){
+ const io=this.io;this.div=this.div+c&65535;
+ const p=c>>this.ds;if(this.cps){this.fs+=p;while(this.fs>=8192){this.fs-=8192;this.fseq()}this.ac+=p;while(this.ac>=this.cps){this.ac-=this.cps;this.sample()}}
+ const tac=io[7];
+ if(tac&4){this.tc+=c;const per=PER[tac&3];while(this.tc>=per){this.tc-=per;if(io[5]==255){io[5]=io[6];io[15]|=4}else io[5]++}}
+ if(!(io[0x40]&128)){this.lc=0;io[0x44]=0;this.hb=0;return}
+ this.lc+=p;let ly=io[0x44];
+ if(ly<144&&!this.hb&&this.lc>=252){this.hb=1;this.line(ly);if(this.hd){this.hcopy(16);if(--this.hn<1)this.hd=0}if(io[0x41]&8)io[15]|=2}
+ if(this.lc>=456){this.lc-=456;this.hb=0;ly=(ly+1)%154;io[0x44]=ly;const s=io[0x41];
+  if(ly==144){io[15]|=1;this.wl=0;this.draw=1;if(s&16)io[15]|=2}
+  else if(ly<144&&s&32)io[15]|=2;
+  if(ly==io[0x45]&&s&64)io[15]|=2}
+}
+line(ly){
+ const io=this.io,lc=io[0x40],v=this.vram,buf=this.fb32,o=ly*160,pri=this.pri,bgp=io[0x47],cg=this.cg;
+ const win=lc&32&&ly>=io[0x4A]&&io[0x4B]<167,wx=io[0x4B]-7;let dw=0;
+ for(let x=0;x<160;x++){
+  let c=0,at=0;
+  if(lc&1||cg){
+   let px,py,map;
+   if(win&&x>=wx){px=x-wx;py=this.wl;map=lc&64?0x1C00:0x1800;dw=1}
+   else{px=x+io[0x43]&255;py=ly+io[0x42]&255;map=lc&8?0x1C00:0x1800}
+   const id=v[map+(py>>3)*32+(px>>3)];if(cg)at=v[8192+map+(py>>3)*32+(px>>3)];
+   const ta=(lc&16?id*16:0x1000+(id<<24>>24)*16)+(at&64?7-(py&7):py&7)*2+(at>>3&1)*8192,b=at&32?px&7:7-(px&7);
+   c=(v[ta]>>b&1)|(v[ta+1]>>b&1)<<1;
+  }
+  pri[x]=c|(at&128?4:0);buf[o+x]=cg?this.bc[(at&7)*4+c]:PAL[bgp>>c*2&3];
+ }
+ if(dw)this.wl++;
+ if(lc&2)this.sprites(ly);
+}
+sprites(ly){
+ const o=this.oam,io=this.io,h=io[0x40]&4?16:8,v=this.vram,list=[];
+ for(let i=0;i<40&&list.length<10;i++){const y=o[i*4]-16;if(ly>=y&&ly<y+h)list.push(i)}
+ list.sort((a,b)=>(this.cg?0:o[a*4+1]-o[b*4+1])||a-b);
+ for(let k=list.length-1;k>=0;k--){
+  const i=list[k],y=o[i*4]-16,x=o[i*4+1]-8,fl=o[i*4+3];
+  let row=ly-y;if(fl&64)row=h-1-row;
+  let t=o[i*4+2];if(h==16)t&=0xFE;
+  const ta=t*16+row*2+(this.cg?(fl>>3&1)*8192:0),pal=io[fl&16?0x49:0x48];
+  for(let px=0;px<8;px++){
+   const sx=x+px;if(sx<0||sx>159)continue;
+   const b=fl&32?px:7-px,c=(v[ta]>>b&1)|(v[ta+1]>>b&1)<<1;
+   const q=this.pri[sx];if(!c||(io[0x40]&1&&q&3&&(fl&128||q&4)))continue;
+   this.fb32[ly*160+sx]=this.cg?this.oc[(fl&7)*4+c]:PAL[pal>>c*2&3];
+  }
+ }
+}
+frame(ctx){this.draw=0;let n=0;while(!this.draw&&n<80000<<this.ds){const c=this.step()*4;this.tick(c);n+=c}ctx.putImageData(this.img,0,0)}
+}
+const KB={ArrowRight:['dp',1],ArrowLeft:['dp',2],ArrowUp:['dp',4],ArrowDown:['dp',8],KeyZ:['bt',1],KeyX:['bt',2],ShiftLeft:['bt',4],ShiftRight:['bt',4],Backspace:['bt',4],Enter:['bt',8]};
+const TB={right:['dp',1],left:['dp',2],up:['dp',4],down:['dp',8],a:['bt',1],b:['bt',2],select:['bt',4],start:['bt',8]};
+let gb,raf,actx,spn,romCur=null,paused=0,turbo=0,ffOn=0,vol=.8,last=0,acc=0,curSpeed=1;
+const $=i=>document.getElementById(i),app=$('app'),cv=$('scr'),ctx=cv.getContext('2d'),inp=$('rom'),menu=$('menu'),toastEl=$('toast');
+const DEF={sound:1,vol:80,speed:1,pal:0,fit:0,ctl:'auto',size:'M',hap:1,lang:(navigator.language||'en').slice(0,2)=='ar'?'ar':'en'};
+const ST=Object.assign({},DEF);try{Object.assign(ST,JSON.parse(localStorage.getItem('gbset')||'{}'))}catch(_){}
+const saveSet=()=>{try{localStorage.setItem('gbset',JSON.stringify(ST))}catch(_){}};
+const I18N={
+en:{welcome:'جيم بوي القحطاني',emptyhint:'Choose a game file (.gb, .gbc or .zip) or drop it here.',load:'Load game',menu:'Menu',resume:'Resume',reset:'Restart game',resetq:'Tap again to confirm',states:'Save states',library:'My games',nolib:'No saved games yet.',slot:'Slot',empty:'Empty',save:'Save',loadS:'Load',saved:'State saved',loaded:'State loaded',sec_sound:'SOUND',sec_screen:'SCREEN & SPEED',sec_ctl:'CONTROLS',sec_app:'APP',sound:'Sound',volume:'Volume',speed:'Speed',palette:'Screen colors',screen:'Screen size',fit:'Fill',pixel:'Pixel-perfect',fullscreen:'Fullscreen',controls:'On-screen buttons',auto:'Auto',on:'On',off:'Off',size:'Button size',haptics:'Vibration',language:'Language',keys:'Keyboard shortcuts',keyshelp:'Arrows = D-pad · Z = A · X = B · Enter = Start · Shift / Backspace = Select · Esc = menu · hold Tab = fast-forward · Q = quick save · W = quick load',notrom:'That is not a Game Boy game file.',err:'Emulator error: ',played:'Played',nogame:'Load a game first.',reseted:'Game restarted'},
+ar:{welcome:'جيم بوي القحطاني',emptyhint:'اختر ملف اللعبة (‎.gb أو ‎.gbc أو ‎.zip) أو اسحبه هنا.',load:'تحميل لعبة',menu:'القائمة',resume:'متابعة',reset:'إعادة تشغيل اللعبة',resetq:'اضغط مرة ثانية للتأكيد',states:'الحفظ الفوري',library:'ألعابي',nolib:'ما في ألعاب محفوظة للحين.',slot:'خانة',empty:'فاضية',save:'حفظ',loadS:'استرجاع',saved:'تم الحفظ',loaded:'تم الاسترجاع',sec_sound:'الصوت',sec_screen:'الشاشة والسرعة',sec_ctl:'التحكم',sec_app:'التطبيق',sound:'الصوت',volume:'مستوى الصوت',speed:'السرعة',palette:'ألوان الشاشة',screen:'حجم الشاشة',fit:'ملء المساحة',pixel:'بكسل مضبوط',fullscreen:'ملء الشاشة',controls:'أزرار اللمس',auto:'تلقائي',on:'تشغيل',off:'إيقاف',size:'حجم الأزرار',haptics:'الاهتزاز',language:'اللغة',keys:'اختصارات لوحة المفاتيح',keyshelp:'الأسهم = الاتجاهات · Z = A · X = B · Enter = Start · Shift أو Backspace = Select · Esc = القائمة · امسك Tab = تسريع · Q = حفظ سريع · W = استرجاع سريع',notrom:'هذا مو ملف لعبة Game Boy.',err:'خطأ في المحاكي: ',played:'آخر لعب',nogame:'حمّل لعبة أول.',reseted:'تمت إعادة التشغيل'}};
+const tr=k=>(I18N[ST.lang]||I18N.en)[k]||I18N.en[k]||k;
+let tt=0;function say(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2200)}
+const PALS=[[0xE0F8D0,0x88C070,0x346856,0x081820],[0x9BBC0F,0x8BAC0F,0x306230,0x0F380F],[0xE6E6E6,0xA8A8A8,0x585858,0x101010],[0xFFF1D6,0xD9A066,0x8A4F2A,0x2A1608],[0xE0F0FF,0x7FB2E8,0x3B5FA0,0x0B1633],[0xFFFFFF,0xAAAAAA,0x555555,0x000000]];
+const abgr=c=>(0xFF000000|(c&255)<<16|(c>>8&255)<<8|c>>16&255)>>>0;
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function setPal(){const p=PALS[ST.pal]||PALS[0];for(let i=0;i<4;i++)PAL[i]=abgr(p[i])}
+const SEGS={speed:{vals:[.5,1,2,3,4],lab:v=>'\u200E'+v+'×'},pal:{vals:[0,1,2,3,4,5],lab:v=>PALS[v].map(c=>'<i class="sw-c" style="background:'+hex(c)+'"></i>').join(''),html:1},fit:{vals:[0,1],lab:v=>tr(v?'pixel':'fit')},ctl:{vals:['auto','on','off'],lab:v=>tr(v)},size:{vals:['S','M','L'],lab:v=>v},lang:{vals:['ar','en'],lab:v=>v=='ar'?'العربية':'English'}};
+function renderSeg(id){const k=id.replace('Seg',''),c=SEGS[k],el=$(id);el.innerHTML='';c.vals.forEach(v=>{const b=document.createElement('button');b.type='button';if(c.html)b.innerHTML=c.lab(v);else b.textContent=c.lab(v);b.setAttribute('aria-pressed',String(ST[k]===v));b.onclick=()=>{ST[k]=v;saveSet();applySet();b.blur()};el.appendChild(b)})}
+function fit(){const st=$('stage'),cs=getComputedStyle(st),d=window.devicePixelRatio||1;
+ const w=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+ const k=Math.floor(Math.min(w*d/160,h*d/144));
+ if(ST.fit&&k>=1){cv.style.width=160*k/d+'px';cv.style.height=144*k/d+'px'}else{cv.style.width='';cv.style.height=''}}
+function applySet(){
+ app.dataset.pad=ST.ctl;document.documentElement.style.setProperty('--sz',{S:.82,M:1,L:1.2}[ST.size]||1);
+ vol=ST.vol/100;setPal();
+ $('sndT').setAttribute('aria-pressed',String(!!ST.sound));$('hapT').setAttribute('aria-pressed',String(!!ST.hap));$('vol').value=ST.vol;
+ Object.keys(SEGS).forEach(k=>renderSeg(k+'Seg'));
+ document.documentElement.lang=ST.lang;$('menu').dir=ST.lang=='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr(e.dataset.i));
+ $('keysHelp').textContent=tr('keyshelp');
+ $('ff').classList.toggle('on',!!ffOn);fit();
+ if(!menu.hidden){renderSlots();renderLib($('lib'))}else renderLib($('lib0'));
+ if(!romCur)$('title').textContent='جيم بوي القحطاني'}
+$('sndT').onclick=()=>{ST.sound=ST.sound?0:1;saveSet();applySet()};
+$('hapT').onclick=()=>{ST.hap=ST.hap?0:1;saveSet();applySet();if(ST.hap&&navigator.vibrate)navigator.vibrate(30)};
+$('vol').oninput=e=>{ST.vol=+e.target.value;vol=ST.vol/100;if(!ST.sound){ST.sound=1;$('sndT').setAttribute('aria-pressed','true')}saveSet()};
+if(document.fullscreenEnabled){$('fsT').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};document.addEventListener('fullscreenchange',()=>$('fsT').setAttribute('aria-pressed',String(!!document.fullscreenElement)))}else $('fsRow').hidden=true;
+new ResizeObserver(fit).observe($('stage'));addEventListener('resize',fit);
+// ---- save data (battery RAM) ----
+const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+function ldsave(g){try{const d=JSON.parse(localStorage.getItem(g.key));if(d){const s=atob(d.r);for(let i=0;i<s.length;i++)g.eram[i]=s.charCodeAt(i);g.rtc0=d.t}}catch(_){}}
+function save(g){if(!g||!g.dirty||!g.rn)return;g.dirty=0;try{localStorage.setItem(g.key,JSON.stringify({r:b64(g.eram.subarray(0,g.rn)),t:g.rtc0}))}catch(_){}}
+setInterval(()=>save(gb),3000);addEventListener('pagehide',()=>save(gb));
+document.addEventListener('visibilitychange',()=>{save(gb);last=performance.now()});
+// ---- input ----
+const kb={dp:0,bt:0},tc={dp:0,bt:0};
+function upd(){const o=K.dp|K.bt<<8;K.dp=kb.dp|tc.dp;K.bt=kb.bt|tc.bt;if(gb&&(K.dp|K.bt<<8)&~o)gb.io[15]|=16}
+function press(k,on){if(!k)return;if(on)kb[k[0]]|=k[1];else kb[k[0]]&=~k[1];upd()}
+function openMenu(){if(!menu.hidden)return;paused=1;menu.hidden=false;ptr.clear();tsync();renderSlots();renderLib($('lib'));$('mresume').focus({preventScroll:true})}
+function closeMenu(){if(menu.hidden)return;menu.hidden=true;paused=0;last=performance.now();acc=0;document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
+window.gbBack=()=>{if(menu.hidden)openMenu();else closeMenu();return true};
+addEventListener('keydown',e=>{
+ if(e.code=='Escape'){e.preventDefault();window.gbBack();return}
+ if(!menu.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code=='Tab'){turbo=1;e.preventDefault();return}
+ if(e.code=='KeyQ'&&!e.repeat){saveState(1);return}
+ if(e.code=='KeyW'&&!e.repeat){loadState(1);return}
+ const k=KB[e.code];if(k){press(k,1);e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code=='Tab')turbo=0;press(KB[e.code],0)});
+const pad=$('pad'),ptr=new Map(),dpEl=document.querySelector('.dp'),DIRS=['up','down','left','right'];
+function hit(e){
+ const r=dpEl.getBoundingClientRect(),m=r.width*.2;
+ if(e.clientX>=r.left-m&&e.clientX<=r.right+m&&e.clientY>=r.top-m&&e.clientY<=r.bottom+m){
+  const dx=(e.clientX-(r.left+r.right)/2)/(r.width/2),dy=(e.clientY-(r.top+r.bottom)/2)/(r.height/2),dz=.26,ax=Math.abs(dx),ay=Math.abs(dy);
+  let h=ax>dz,v=ay>dz;if(h&&v){if(ax<ay*.5)h=false;else if(ay<ax*.5)v=false}
+  const o=[];if(h)o.push(dx<0?'left':'right');if(v)o.push(dy<0?'up':'down');return o}
+ const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest&&el.closest('[data-k]');
+ return b&&!DIRS.includes(b.dataset.k)?[b.dataset.k]:[]}
+let prevN=0;
+const since={};let fc=0,pend=0;
+function tsync(){tc.dp=tc.bt=0;pend=0;const names=new Set();ptr.forEach(a=>a.forEach(n=>names.add(n)));
+ names.forEach(n=>{if(!(n in since))since[n]=fc});
+ for(const n in since){if(!names.has(n)){if(fc-since[n]<3){names.add(n);pend=1}else delete since[n]}}
+ document.querySelectorAll('[data-k]').forEach(el=>el.classList.toggle('on',names.has(el.dataset.k)));
+ names.forEach(n=>{const k=TB[n];tc[k[0]]|=k[1]});
+ if(names.size>prevN&&ST.hap&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+ prevN=names.size;upd()}
+const same=(a,b)=>a.length==b.length&&a.every((x,i)=>x==b[i]);
+pad.addEventListener('pointerdown',e=>{e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,hit(e));tsync()});
+pad.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const h=hit(e);if(!same(h,ptr.get(e.pointerId))){ptr.set(e.pointerId,h);tsync()}});
+const pup=e=>{if(ptr.delete(e.pointerId))tsync()};
+pad.addEventListener('pointerup',pup);pad.addEventListener('pointercancel',pup);pad.addEventListener('lostpointercapture',pup);
+addEventListener('blur',()=>{kb.dp=kb.bt=0;turbo=0;ptr.clear();tsync()});
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+// ---- audio ----
+function au(){
+ if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)();spn=actx.createScriptProcessor(1024,0,2);
+  spn.onaudioprocess=e=>{const l=e.outputBuffer.getChannelData(0),r=e.outputBuffer.getChannelData(1),m=ST.sound?vol:0;
+   for(let i=0;i<l.length;i++){if(rp<wp){l[i]=RL[rp&16383]*m;r[i]=RR[rp&16383]*m;rp++}else l[i]=r[i]=0}};
+  spn.connect(actx.destination)}catch(_){actx=null;return}}
+ if(actx.state!='running')actx.resume()}
+['click','touchend','pointerup','keydown'].forEach(t=>addEventListener(t,au));
+// ---- main loop ----
+const FT=1000/59.7275;
+const spd=()=>turbo?3:ffOn?Math.max(2,ST.speed):ST.speed;
+function loop(t){
+ raf=requestAnimationFrame(loop);const dt=Math.min(t-last,100);last=t;
+ if(paused||document.hidden){rp=wp;return}
+ try{
+  const sp=spd(),aud=actx&&actx.state=='running'&&sp==1;
+  gb.cps=aud?4194304/actx.sampleRate:0;
+  if(aud){acc=0;let n=0;while(wp-rp<2400&&n++<4){gb.frame(ctx);fc++}}
+  else{rp=wp;acc+=dt*sp;let n=0;while(acc>=FT&&n++<12){gb.frame(ctx);fc++;acc-=FT}if(acc>FT*12)acc=0}
+  if(pend)tsync()
+ }catch(err){cancelAnimationFrame(raf);say(tr('err')+err.message);console.error(err)}}
+// ---- storage: library + save states (IndexedDB) ----
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('gblib',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('roms',{keyPath:'id'});d.createObjectStore('states')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function tx(st,mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+const safe=async(f,d)=>{try{return await f()}catch(_){return d}};
+const SKIP=new Set(['rom','img','fb32','key','cps']);
+function snap(o,top){const r={};for(const k in o){if(top&&SKIP.has(k))continue;const v=o[k];
+ if(ArrayBuffer.isView(v))r[k]=v.slice();else if(Array.isArray(v))r[k]=v.map(x=>ArrayBuffer.isView(x)?x.slice():x&&typeof x=='object'?snap(x):x);
+ else if(v&&typeof v=='object')r[k]=snap(v);else if(typeof v!='function')r[k]=v}return r}
+function restore(o,s,top){for(const k in s){if(top&&SKIP.has(k))continue;const v=s[k];
+ if(ArrayBuffer.isView(v))o[k].set(v);
+ else if(Array.isArray(v))v.forEach((x,i)=>{if(ArrayBuffer.isView(x))o[k][i].set(x);else if(x&&typeof x=='object')restore(o[k][i],x);else o[k][i]=x});
+ else if(v&&typeof v=='object')restore(o[k],v);else o[k]=v}}
+const skey=n=>romCur.id+':'+n;
+async function saveState(n){if(!gb||!romCur)return say(tr('nogame'));
+ const rec={state:snap(gb,1),thumb:cv.toDataURL('image/png'),time:Date.now()};
+ try{await tx('states','readwrite',o=>o.put(rec,skey(n)));say(tr('saved')+' · '+tr('slot')+' '+n)}catch(e){say(String(e.message||e))}
+ if(!menu.hidden)renderSlots()}
+async function loadState(n){if(!gb||!romCur)return say(tr('nogame'));
+ const rec=await safe(()=>tx('states','readonly',o=>o.get(skey(n))));
+ if(!rec)return say(tr('slot')+' '+n+': '+tr('empty'));
+ restore(gb,rec.state,1);gb.dirty=1;acc=0;rp=wp;say(tr('loaded')+' · '+tr('slot')+' '+n);if(!menu.hidden)closeMenu()}
+async function renderSlots(){const c=$('slots');c.innerHTML='';
+ for(let n=1;n<=3;n++){const rec=romCur?await safe(()=>tx('states','readonly',o=>o.get(skey(n)))):null;
+  const d=document.createElement('div');d.className='slot';
+  d.innerHTML='<div class="th">'+(rec?'<img alt="">':'')+'</div><div class="tm"></div><div class="b2"><button class="sv" type="button"></button><button class="ld" type="button"></button></div>';
+  if(rec)d.querySelector('img').src=rec.thumb;
+  d.querySelector('.tm').textContent=rec?new Date(rec.time).toLocaleString(ST.lang=='ar'?'ar':undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):tr('slot')+' '+n+' · '+tr('empty');
+  const sv=d.querySelector('.sv'),ld=d.querySelector('.ld');sv.textContent=tr('save');ld.textContent=tr('loadS');sv.disabled=!romCur;ld.disabled=!rec;
+  sv.onclick=()=>saveState(n);ld.onclick=()=>loadState(n);c.appendChild(d)}}
+async function renderLib(c){c.innerHTML='';
+ const all=(await safe(()=>tx('roms','readonly',o=>o.getAll()),[])).sort((a,b)=>b.played-a.played);
+ if(!all.length){if(c.id=='lib'){const p=document.createElement('div');p.className='nl';p.textContent=tr('nolib');c.appendChild(p)}return}
+ all.forEach(r=>{const d=document.createElement('div');d.className='li';
+  d.innerHTML='<button class="go" type="button"><b></b><small></small></button><button class="x" type="button" aria-label="Remove">✕</button>';
+  d.querySelector('b').textContent=r.name;d.querySelector('small').textContent=tr('played')+' '+new Date(r.played).toLocaleDateString(ST.lang=='ar'?'ar':undefined);
+  d.querySelector('.go').onclick=async()=>{closeMenu();await start(r.rom,r.name,true)};
+  d.querySelector('.x').onclick=async()=>{await safe(()=>tx('roms','readwrite',o=>o.delete(r.id)));renderLib(c)};c.appendChild(d)})}
+async function putRom(){const id=romCur.id,rec={id,name:romCur.name,rom:romCur.rom,played:Date.now()};
+ await safe(async()=>{await tx('roms','readwrite',o=>o.put(rec));const all=(await tx('roms','readonly',o=>o.getAll())).sort((a,b)=>b.played-a.played);
+  for(const r of all.slice(8))await tx('roms','readwrite',o=>o.delete(r.id))});
+ try{localStorage.setItem('gblast',id)}catch(_){}}
+// ---- loading ----
+async function unzip(u){
+ const v=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;
+ while(e>=0&&v.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw Error('Bad zip');
+ let p=v.getUint32(e+16,true),n=v.getUint16(e+10,true),best=null;
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl)),g=/\.gbc?$/i.test(nm);
+  if(g||!best)best={m,cs,off,nm};if(g)break;p+=46+nl+xl+cl}
+ const o=best.off,ds=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),raw=u.subarray(ds,ds+best.cs);
+ const data=best.m==0?raw.slice():new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+ return{data,name:best.nm}}
+const clean=n=>n.split('/').pop().replace(/\.(zip|gbc?)$/i,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+async function start(rom,name,persist){
+ if(rom.length<0x150){say(tr('notrom'));return}
+ cancelAnimationFrame(raf);save(gb);
+ gb=new GB(rom);ldsave(gb);romCur={rom,name:clean(name),id:gb.key};
+ kb.dp=kb.bt=tc.dp=tc.bt=0;ptr.clear();tsync();last=performance.now();acc=0;paused=menu.hidden?0:1;
+ app.classList.add('playing');$('title').textContent=romCur.name;
+ if(persist)await putRom();
+ loop(performance.now())}
+async function openFile(f){
+ if(!f)return;
+ try{let r=new Uint8Array(await f.arrayBuffer()),nm=f.name;
+  if(r[0]==0x50&&r[1]==0x4B){const z=await unzip(r);r=z.data;nm=z.name}
+  closeMenu();await start(r,nm,true)}catch(err){say(tr('notrom')+' ('+(err.message||err)+')')}}
+const pick=()=>{try{inp.click()}catch(err){say('File picker is blocked here.')}};
+$('ld0').onclick=pick;$('mload').onclick=pick;
+inp.onchange=async()=>{await openFile(inp.files[0]);inp.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)openFile(f)});
+// ---- buttons ----
+$('mb').onclick=e=>{openMenu();e.currentTarget.blur()};$('mclose').onclick=closeMenu;$('mresume').onclick=closeMenu;
+menu.addEventListener('pointerdown',e=>{if(e.target===menu)closeMenu()});
+$('ff').onclick=e=>{ffOn=ffOn?0:1;$('ff').classList.toggle('on',!!ffOn);e.currentTarget.blur()};
+let rq=0;$('mreset').onclick=()=>{
+ if(!romCur)return say(tr('nogame'));
+ if(!rq){rq=1;$('mreset').textContent=tr('resetq');setTimeout(()=>{rq=0;$('mreset').textContent=tr('reset')},3000);return}
+ rq=0;$('mreset').textContent=tr('reset');closeMenu();start(romCur.rom,romCur.name,false);say(tr('reseted'))};
+// ---- backup: save data to / from a file on the device ----
+Object.assign(I18N.ar,{bk_title:'ملف الحفظ',bk_out:'تنزيل الحفظ',bk_in:'استرجاع الحفظ',bk_save:'اضغط هنا لحفظ الملف',bk_none:'ما فيه حفظ للحين',bk_bad:'هذا مو ملف حفظ صالح',bk_ask:'بيستبدل الحفظ الحالي بالموجود في الملف. تكمل؟',bk_fail:'ما قدرت أكمل العملية'});
+Object.assign(I18N.en,{bk_title:'Save file',bk_out:'Download saves',bk_in:'Restore saves',bk_save:'Tap here to save the file',bk_none:'No saves yet',bk_bad:'Not a valid save file',bk_ask:'This replaces current saves with the ones in the file. Continue?',bk_fail:'Could not complete'});
+const TA={Uint8Array,Int8Array,Uint8ClampedArray,Uint16Array,Int16Array,Uint32Array,Int32Array,Float32Array,Float64Array};
+const enc=(k,v)=>ArrayBuffer.isView(v)?{__ta:v.constructor.name,d:b64(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))}:v;
+const dec=(k,v)=>{if(v&&typeof v=='object'&&TA.hasOwnProperty(v.__ta)){const s=atob(v.d),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TA[v.__ta](u.buffer)}return v};
+let bkf=null;
+$('bkOut').onclick=async()=>{try{
+ $('bkSave').hidden=true;save(gb);
+ const local={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('gbsave:'))local[k]=localStorage.getItem(k)}
+ const keys=await tx('states','readonly',o=>o.getAllKeys()),vals=await tx('states','readonly',o=>o.getAll());
+ if(!keys.length&&!Object.keys(local).length)return say(tr('bk_none'));
+ const text=JSON.stringify({app:'alqahtani-gb',v:1,local,states:keys.map((k,i)=>[k,vals[i]])},enc);
+ bkf=new File([text],'alqahtani-save-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
+ $('bkSave').hidden=false}catch(e){say(tr('bk_fail'))}};
+const dl=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$('bkSave').onclick=async()=>{if(!bkf)return;
+ if(navigator.canShare&&navigator.canShare({files:[bkf]})){try{await navigator.share({files:[bkf]})}catch(e){if(e.name!='AbortError')dl(bkf)}}else dl(bkf)};
+$('bkIn').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async()=>{const f=$('bkFile').files[0];$('bkFile').value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text(),dec);if(d.app!='alqahtani-gb'||!Array.isArray(d.states)||!d.local)throw 0}catch(_){return say(tr('bk_bad'))}
+ if(!confirm(tr('bk_ask')))return;
+ try{if(gb)gb.dirty=0;cancelAnimationFrame(raf);gb=null;
+  for(const k in d.local)if(k.startsWith('gbsave:'))localStorage.setItem(k,d.local[k]);
+  for(const [k,v] of d.states)await tx('states','readwrite',o=>o.put(v,k));
+  location.reload()}catch(e){say(tr('bk_fail'))}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+// ---- boot ----
+applySet();
+const emb=document.getElementById('embedded');
+(async()=>{let rec=null;
+ try{const id=localStorage.getItem('gblast');if(id)rec=await tx('roms','readonly',o=>o.get(id))}catch(_){}
+ if(gb)return;
+ if(rec)return start(rec.rom,rec.name,true);
+ if(emb){const b=atob(emb.textContent.trim()),r=new Uint8Array(b.length);for(let i=0;i<b.length;i++)r[i]=b.charCodeAt(i);start(r,emb.dataset.name||'Game',true)}})();
+})();
+</script>
+</body>
+</html>
